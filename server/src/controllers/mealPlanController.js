@@ -9,7 +9,7 @@ const populateMealPlan = async (planId) =>
   MealPlan.findById(planId)
     .populate({
       path: 'slots.recipe',
-      select: 'title imageUrl totalTime servings difficulty category status',
+      select: 'title imageUrl totalTime servings difficulty category status ingredients',
       populate: { path: 'category', select: 'name slug' },
     })
     .lean();
@@ -19,7 +19,7 @@ export const getMealPlan = asyncHandler(async (req, res) => {
   const plan = await MealPlan.findOne({ user: req.user._id, weekStart })
     .populate({
       path: 'slots.recipe',
-      select: 'title imageUrl totalTime servings difficulty category status',
+      select: 'title imageUrl totalTime servings difficulty category status ingredients',
       populate: { path: 'category', select: 'name slug' },
     })
     .lean();

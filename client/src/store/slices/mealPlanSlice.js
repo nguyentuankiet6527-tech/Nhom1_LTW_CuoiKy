@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { mealPlanService } from '../../services/mealPlanService';
 import { extractErrorMessage, getMondayISO } from '../../utils/formatters';
+import { aggregateShoppingList } from '../../utils/shoppingList';
 
 export const fetchMealPlan = createAsyncThunk(
   'mealPlan/fetchWeek',
@@ -67,6 +68,10 @@ const mealPlanSlice = createSlice({
       ...state,
       weekStart: action.payload,
     }),
+    generateShoppingList: (state) => ({
+      ...state,
+      shoppingList: aggregateShoppingList(state.slots),
+    }),
     resetMealPlan: () => initialState,
   },
   extraReducers: (builder) => {
@@ -76,22 +81,30 @@ const mealPlanSlice = createSlice({
         loading: true,
         error: '',
       }))
-      .addCase(fetchMealPlan.fulfilled, (state, action) => ({
-        ...state,
-        loading: false,
-        weekStart: action.payload.weekStart,
-        slots: action.payload.slots || [],
-      }))
+      .addCase(fetchMealPlan.fulfilled, (state, action) => {
+        const nextSlots = action.payload.slots || [];
+        return {
+          ...state,
+          loading: false,
+          weekStart: action.payload.weekStart,
+          slots: nextSlots,
+          shoppingList: aggregateShoppingList(nextSlots),
+        };
+      })
       .addCase(fetchMealPlan.rejected, (state, action) => ({
         ...state,
         loading: false,
         error: action.payload || 'Không tải được thực đơn tuần',
       }))
-      .addCase(updateMealSlot.fulfilled, (state, action) => ({
-        ...state,
-        weekStart: action.payload.weekStart,
-        slots: action.payload.slots || [],
-      }))
+      .addCase(updateMealSlot.fulfilled, (state, action) => {
+        const nextSlots = action.payload.slots || [];
+        return {
+          ...state,
+          weekStart: action.payload.weekStart,
+          slots: nextSlots,
+          shoppingList: aggregateShoppingList(nextSlots),
+        };
+      })
       .addCase(clearWeekPlan.fulfilled, (state, action) => ({
         ...state,
         weekStart: action.payload.weekStart,
@@ -115,5 +128,5 @@ const mealPlanSlice = createSlice({
   },
 });
 
-export const { setWeekStart, resetMealPlan } = mealPlanSlice.actions;
+export const { setWeekStart, generateShoppingList, resetMealPlan } = mealPlanSlice.actions;
 export default mealPlanSlice.reducer;

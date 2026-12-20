@@ -16,10 +16,63 @@
   }
 }
 
+.print-only {
+  display: none;
+}
+
 @media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #1c1917 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
   header,
   footer,
   .no-print {
     display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .meal-plan-print-wrapper {
+    overflow: visible !important;
+    padding-bottom: 0 !important;
+  }
+
+  .meal-plan-print-grid {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  .meal-plan-print-slot {
+    height: auto !important;
+    min-height: 82px !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-page-break {
+    break-before: page;
+    page-break-before: always;
   }
 }
