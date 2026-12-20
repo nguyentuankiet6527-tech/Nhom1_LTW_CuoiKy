@@ -5,9 +5,17 @@ import Badge from '../ui/Badge';
 
 const SUGGESTIONS = ['Trứng', 'Cà chua', 'Thịt heo', 'Tỏi', 'Hành lá', 'Thịt gà'];
 
-const IngredientSearchBox = ({ selected = [], onChange }) => {
-  const [draft, setDraft] = useState('');
+const IngredientSearchBox = ({ selected = [], onChange, draftValue, onDraftChange }) => {
+  const [internalDraft, setInternalDraft] = useState('');
   const inputRef = useRef(null);
+  const draft = draftValue !== undefined ? draftValue : internalDraft;
+
+  const updateDraft = (nextValue) => {
+    if (draftValue === undefined) {
+      setInternalDraft(nextValue);
+    }
+    onDraftChange?.(nextValue);
+  };
 
   const addIngredient = (raw) => {
     const cleaned = raw.trim();
@@ -18,7 +26,7 @@ const IngredientSearchBox = ({ selected = [], onChange }) => {
     if (!exists) {
       onChange([...selected, cleaned]);
     }
-    setDraft('');
+    updateDraft('');
     inputRef.current?.focus();
   };
 
@@ -35,7 +43,12 @@ const IngredientSearchBox = ({ selected = [], onChange }) => {
       return exists ? acc : [...acc, part];
     }, selected);
     onChange(merged);
-    setDraft('');
+    updateDraft('');
+  };
+
+  const handleClearAll = () => {
+    onChange([]);
+    updateDraft('');
   };
 
   const removeIngredient = (target) => {
@@ -54,13 +67,13 @@ const IngredientSearchBox = ({ selected = [], onChange }) => {
             Tìm món theo nguyên liệu đang có
           </h2>
         </div>
-        {selected.length > 0 && (
+        {(selected.length > 0 || draft.trim().length > 0) && (
           <button
             type="button"
-            onClick={() => onChange([])}
+            onClick={handleClearAll}
             className="text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
           >
-            Xóa tất cả ({selected.length})
+            {selected.length > 0 ? `Xóa tất cả (${selected.length})` : 'Xóa nội dung'}
           </button>
         )}
       </div>
@@ -74,8 +87,8 @@ const IngredientSearchBox = ({ selected = [], onChange }) => {
           id="ingredient-chip-input"
           type="text"
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="Nhập nguyên liệu (VD: trứng, cà chua, hành lá) rồi nhấn Thêm..."
+          onChange={(e) => updateDraft(e.target.value)}
+          placeholder="Nhập nguyên liệu (VD: trứng, cà chua, hành lá) — tự tìm hoặc nhấn Thêm..."
           className="flex-1 rounded-xl border border-emerald-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 dark:border-emerald-800 dark:bg-slate-900 dark:text-slate-100"
         />
         <Button type="submit" variant="success" disabled={!draft.trim()}>

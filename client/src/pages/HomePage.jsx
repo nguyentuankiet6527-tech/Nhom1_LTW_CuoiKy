@@ -28,13 +28,27 @@ const HomePage = () => {
   const [difficulty, setDifficulty] = useState('');
   const [sort, setSort] = useState('newest');
   const [ingredients, setIngredients] = useState([]);
+  const [ingredientDraft, setIngredientDraft] = useState('');
   const [page, setPage] = useState(1);
 
   const debouncedSearch = useDebounce(searchText, 400);
+  const debouncedIngredientDraft = useDebounce(ingredientDraft, 400);
+
+  const effectiveIngredients = useMemo(() => {
+    const draftParts = debouncedIngredientDraft
+      .split(',')
+      .map((part) => part.trim())
+      .filter((part) => part.length >= 2);
+
+    return [...ingredients, ...draftParts].reduce((acc, item) => {
+      const exists = acc.some((i) => i.toLowerCase() === item.toLowerCase());
+      return exists ? acc : [...acc, item];
+    }, []);
+  }, [ingredients, debouncedIngredientDraft]);
 
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, category, maxTime, difficulty, sort, ingredients]);
+  }, [debouncedSearch, category, maxTime, difficulty, sort, effectiveIngredients]);
 
   const { data: categoryRes } = useFetch('/categories');
   const categories = categoryRes?.data || [];
@@ -45,19 +59,27 @@ const HomePage = () => {
     if (category) params.category = category;
     if (maxTime) params.maxTime = maxTime;
     if (difficulty) params.difficulty = difficulty;
-    if (ingredients.length > 0) params.ingredients = ingredients.join(',');
+    if (effectiveIngredients.length > 0) {
+      params.ingredients = effectiveIngredients.join(',');
+    }
     return params;
-  }, [debouncedSearch, category, maxTime, difficulty, sort, ingredients, page]);
+  }, [debouncedSearch, category, maxTime, difficulty, sort, effectiveIngredients, page]);
 
   const { data: recipeRes, loading, error } = useFetch('/recipes', {
     params: queryParams,
-  });
+    });
 
   const recipes = recipeRes?.data || [];
   const pagination = recipeRes?.pagination || { page: 1, totalPages: 1, total: 0 };
 
   const hasActiveFilters = Boolean(
-    searchText || category || maxTime || difficulty || ingredients.length > 0 || sort !== 'newest'
+    searchText ||
+      category ||
+      maxTime ||
+      difficulty ||
+      ingredients.length > 0 ||
+      ingredientDraft.trim() ||
+      sort !== 'newest'
   );
 
   const handleReset = useCallback(() => {
@@ -67,6 +89,7 @@ const HomePage = () => {
     setDifficulty('');
     setSort('newest');
     setIngredients([]);
+    setIngredientDraft('');
     setPage(1);
   }, []);
 
@@ -109,7 +132,12 @@ const HomePage = () => {
         </div>
       </section>
 
-      <IngredientSearchBox selected={ingredients} onChange={setIngredients} />
+      <IngredientSearchBox
+        selected={ingredients}
+        onChange={setIngredients}
+        draftValue={ingredientDraft}
+        onDraftChange={setIngredientDraft}
+      />
 
       <RecipeFilters
         searchText={searchText}
@@ -126,15 +154,14 @@ const HomePage = () => {
         onReset={handleReset}
         hasActiveFilters={hasActiveFilters}
       />
-
       <section aria-label="Danh sách công thức">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-stone-900 dark:text-white">
-            {ingredients.length > 0
+            {effectiveIngredients.length > 0
               ? `Món phù hợp nhất với nguyên liệu đã chọn (${pagination.total})`
               : `Tất cả công thức (${pagination.total})`}
           </h2>
-          {ingredients.length > 0 && (
+          {effectiveIngredients.length > 0 && (
             <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
               Sắp xếp ưu tiên món khớp nhiều nguyên liệu nhất
             </span>
@@ -154,7 +181,11 @@ const HomePage = () => {
           <EmptyState
             icon={SearchX}
             title="Không tìm thấy công thức phù hợp"
-            description="Hãy thử bớt bộ lọc hoặc thay đổi từ khóa nguyên liệu."
+            description={
+              effectiveIngredients.length > 0
+                ? `Chưa có công thức khớp với: ${effectiveIngredients.join(', ')}. Hãy thử bớt nguyên liệu hoặc đổi từ khóa.`
+                : 'Hãy thử bớt bộ lọc hoặc thay đổi từ khóa nguyên liệu.'
+            }
             action={
               hasActiveFilters && (
                 <Button variant="outline" onClick={handleReset}>
