@@ -16,6 +16,7 @@ import NotFoundPage from './pages/NotFoundPage';
 import AdminRecipesPage from './pages/admin/AdminRecipesPage';
 import AdminReviewsPage from './pages/admin/AdminReviewsPage';
 import AdminCategoriesPage from './pages/admin/AdminCategoriesPage';
+import AdminUsersPage from './pages/admin/AdminUsersPage';
 import AdminTopRatedPage from './pages/admin/AdminTopRatedPage';
 import useAuth from './hooks/useAuth';
 import { fetchFavorites, clearFavorites } from './store/slices/favoritesSlice';
@@ -96,6 +97,7 @@ const App = () => {
           <Route path="recipes" element={<AdminRecipesPage />} />
           <Route path="reviews" element={<AdminReviewsPage />} />
           <Route path="categories" element={<AdminCategoriesPage />} />
+          <Route path="users" element={<AdminUsersPage />} />
           <Route path="top-rated" element={<AdminTopRatedPage />} />
         </Route>
 

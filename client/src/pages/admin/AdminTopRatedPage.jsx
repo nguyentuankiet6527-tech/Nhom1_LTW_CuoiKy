@@ -13,7 +13,7 @@ const AdminTopRatedPage = () => {
   });
 
   if (ovLoading || topLoading) {
-    return <LoadingSpinner label="Đang chạy thống kê Aggregation Pipeline..." />;
+    return <LoadingSpinner label="Đang tải thống kê món ăn..." />;
   }
 
   const overview = overviewRes?.data || {};

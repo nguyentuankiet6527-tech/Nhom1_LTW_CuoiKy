@@ -131,3 +131,88 @@ export const getOverviewStats = asyncHandler(async (_req, res) => {
     },
   });
 });
+
+const getPrimaryAdminEmail = () =>
+  (process.env.PRIMARY_ADMIN_EMAIL || 'admin@recipebook.vn').trim().toLowerCase();
+
+const isPrimaryAdminUser = (user) =>
+  String(user?.email || '').trim().toLowerCase() === getPrimaryAdminEmail();
+
+export const getAdminUsers = asyncHandler(async (req, res) => {
+  const { role = 'all', q = '', page = '1', limit = '15' } = req.query;
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const limitNum = Math.min(50, Math.max(1, parseInt(limit, 10) || 15));
+  const skip = (pageNum - 1) * limitNum;
+
+  const filter = {};
+  if (['admin', 'member'].includes(role)) {
+    filter.role = role;
+  }
+  if (q && q.trim()) {
+    const regex = { $regex: escapeRegex(q.trim()), $options: 'i' };
+    filter.$or = [{ name: regex }, { email: regex }];
+  }
+
+  const [users, total] = await Promise.all([
+    User.find(filter)
+      .select('-password')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limitNum)
+      .lean(),
+    User.countDocuments(filter),
+  ]);
+
+  const data = users.map((u) => ({
+    ...u,
+    isPrimaryAdmin: isPrimaryAdminUser(u),
+  }));
+
+  res.status(200).json({
+    success: true,
+    data,
+    pagination: {
+      page: pageNum,
+      limit: limitNum,
+      total,
+      totalPages: Math.ceil(total / limitNum) || 1,
+    },
+  });
+});
+
+export const updateUserRole = asyncHandler(async (req, res, next) => {
+  const { id } = req.params;
+  const { role } = req.body;
+
+  if (!mongoose.isValidObjectId(id)) {
+    return next(new AppError('Mã người dùng không hợp lệ', 400));
+  }
+
+  const user = await User.findById(id).select('-password');
+  if (!user) {
+    return next(new AppError('Không tìm thấy tài khoản người dùng', 404));
+  }
+
+  if (String(user._id) === String(req.user._id)) {
+    return next(new AppError('Không thể tự thay đổi quyền của tài khoản đang đăng nhập', 400));
+  }
+
+  if (isPrimaryAdminUser(user)) {
+    return next(new AppError('Không thể thay đổi quyền của tài khoản Quản trị gốc', 403));
+  }
+
+  user.role = role;
+  await user.save();
+
+  return res.status(200).json({
+    success: true,
+    message:
+      role === 'admin'
+        ? `Đã cấp quyền Quản trị viên cho ${user.name}`
+        : `Đã chuyển ${user.name} về Thành viên`,
+    data: {
+      ...user.toJSON(),
+      isPrimaryAdmin: false,
+    },
+  });
+});
