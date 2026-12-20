@@ -4,6 +4,8 @@ import {
   getAdminRecipes,
   updateRecipeStatus,
   getOverviewStats,
+  getAdminUsers,
+  updateUserRole,
 } from '../controllers/adminController.js';
 import { getTopRatedRecipes } from '../controllers/recipeController.js';
 import { protect, authorize } from '../middleware/authMiddleware.js';
@@ -28,6 +30,18 @@ router.patch(
   ],
   validateRequest,
   updateRecipeStatus
+);
+
+router.get('/users', getAdminUsers);
+router.patch(
+  '/users/:id/role',
+  [
+    body('role')
+      .isIn(['admin', 'member'])
+      .withMessage('Vai trò người dùng không hợp lệ'),
+  ],
+  validateRequest,
+  updateUserRole
 );
 
 router.get('/stats/top-rated', getTopRatedRecipes);
