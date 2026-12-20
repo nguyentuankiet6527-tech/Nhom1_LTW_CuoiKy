@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChefHat, AlertCircle } from 'lucide-react';
 import Input from '../components/ui/Input';
@@ -8,7 +8,7 @@ import { useToast } from '../context/ToastContext';
 import { validateRegisterForm } from '../utils/validators';
 
 const RegisterPage = () => {
-  const { register } = useAuth();
+  const { isAuthenticated, register } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -21,6 +21,12 @@ const RegisterPage = () => {
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/', { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;

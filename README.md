@@ -2,6 +2,8 @@
 
 Dự án web hoàn chỉnh cho **Đề 3: Sổ tay công thức nấu ăn**, xây dựng theo kiến trúc MERN (**MongoDB + Express + React + Node.js**) đáp ứng đầy đủ các tiêu chí ES6, React Hooks, React Router SPA, Context API, Redux Toolkit, REST API, MongoDB Aggregation Pipeline và xác thực JWT + phân quyền role.
 
+- **Bản demo trực tuyến:** https://bep-nha-nhom1.netlify.app/
+
 ## 1. Cấu trúc thư mục
 
 ```text
@@ -21,15 +23,17 @@ so-tay-cong-thuc/
 │       ├── server.js
 │       └── seed.js           # Dữ liệu mẫu (3 user, 6 loại món, 12 công thức, 15 review, thực đơn tuần)
 └── client/                   # Frontend React 18 + Vite + Tailwind CSS v3
-    ├── public/images/        # 16 ảnh SVG minh họa sẵn (chạy offline không lỗi 404)
+    ├── public/
+    │   ├── _redirects        # SPA fallback cho Netlify (/* /index.html 200)
+    │   └── images/           # 16 ảnh SVG minh họa sẵn (chạy offline không lỗi 404)
     └── src/
         ├── services/         # Axios instance + 8 service module
         ├── hooks/            # 4 custom hooks: useFetch, useDebounce, useLocalStorage, useAuth
         ├── context/          # AuthContext, ThemeContext (Dark/Light), ToastContext
         ├── store/            # Redux Toolkit: favoritesSlice, mealPlanSlice
-        ├── utils/            # constants, formatters, validators
+        ├── utils/            # constants, formatters, validators, shoppingList
         ├── components/       # 28 component tái sử dụng (ui, layout, recipe, mealplan)
-        └── pages/            # 13 trang (khách, thành viên, admin nested routes, 404)
+        └── pages/            # 14 trang (khách, thành viên, admin nested routes gồm phân quyền user, 404)
 ```
 
 ## 2. Yêu cầu môi trường
@@ -46,8 +50,9 @@ Sao chép `server/.env.example` thành `server/.env`:
 
 Mở `server/.env` và cập nhật:
 ```env
-MONGODB_URI=mongodb+srv://nguyentuankiet6527_db_user:<MAT_KHAU_THAT>@cluster0.2flcysa.mongodb.net/recipe_notebook?retryWrites=true&w=majority
+MONGODB_URI=mongodb+srv://<DB_USER>:<MAT_KHAU_THAT>@<CLUSTER_URL>.mongodb.net/recipe_notebook?retryWrites=true&w=majority
 JWT_SECRET=<CHUOI_BI_MAT_IT_NHAT_32_KY_TU>
+PRIMARY_ADMIN_EMAIL=admin@recipebook.vn
 ```
 > **Lưu ý:** Nếu mật khẩu MongoDB có ký tự đặc biệt (`@`, `#`, `:`, `/`, `%`, ...), cần mã hóa URL (ví dụ `@` → `%40`). Không commit file `.env` lên Git.
 
@@ -94,7 +99,7 @@ Mở trình duyệt tại: **http://localhost:5173**
 ### Khách (không cần đăng nhập)
 - `GET /api/recipes` — Danh sách công thức đã duyệt, tìm theo tên (`$regex`), lọc theo loại món, thời gian (`$lte`), độ khó, phân trang server-side (`page`, `limit`).
 - `GET /api/recipes?ingredients=trứng,cà chua,tỏi` — Tìm theo nhiều nguyên liệu (hỗ trợ cả có dấu & không dấu), dùng `$in` + **Aggregation Pipeline** sắp xếp món khớp nhiều nhất lên đầu và trả danh sách nguyên liệu có sẵn / còn thiếu.
-- `GET /api/recipes/:id` — Chi tiết công thức, nguyên liệu, các bước làm kèm ảnh.
+- `GET /api/recipes/:id` — Chi tiết công thức, nguyên liệu (hỗ trợ nhân/chia khẩu phần), các bước làm kèm ảnh và **Chế độ nấu từng bước có hẹn giờ** (`CookingModeModal`).
 - `GET /api/recipes/:id/reviews` — Xem đánh giá 1–5 sao & bình luận đang hiển thị.
 - `GET /api/categories` — Danh sách loại món kèm số lượng công thức (Aggregation `$group`).
 
@@ -110,8 +115,20 @@ Mở trình duyệt tại: **http://localhost:5173**
 - `GET /api/admin/recipes`, `PATCH /api/admin/recipes/:id/status` — Duyệt hoặc từ chối công thức mới kèm lý do.
 - `GET /api/reviews`, `PATCH /api/reviews/:id/visibility` — Ẩn/hiện bình luận vi phạm (tự động tính lại điểm trung bình món ăn).
 - `POST /api/categories`, `PUT /api/categories/:id`, `DELETE /api/categories/:id` — CRUD loại món (chặn xóa nếu còn công thức đang dùng).
+- `GET /api/admin/users`, `PATCH /api/admin/users/:id/role` — Danh sách người dùng (lọc theo vai trò, tìm theo tên/email, phân trang) và cấp/hạ quyền Quản trị viên (bảo vệ tài khoản Quản trị gốc và chặn tự thay đổi quyền chính mình).
 - `GET /api/admin/stats/top-rated` & `GET /api/admin/stats/overview` — Thống kê món được đánh giá cao nhất và tổng quan bằng **MongoDB Aggregation Pipeline**.
 
 ## 6. Ghi chú kỹ thuật
 - **Quy chuẩn ES6:** Không dùng `var`, sử dụng arrow function, destructuring, spread/rest, template string, `async/await`, cập nhật state bất biến trong React & Redux Toolkit.
 - **Bảo mật:** Mật khẩu băm bằng `bcryptjs` (`select: false` + xóa khỏi `toJSON`), payload JWT chỉ chứa `{ sub, role }`, phân quyền & kiểm tra sở hữu tại middleware/controller backend, tách hoàn toàn biến nhạy cảm trong `.env`.
+
+## 7. Phân công thành viên Nhóm 01
+
+| Thành viên | GitHub | Phần việc chính phụ trách |
+| --- | --- | --- |
+| **Nguyễn Tuấn Kiệt** *(Nhóm trưởng)* | `nguyentuankiet6527-tech` | Khởi tạo kiến trúc MERN, kết nối MongoDB, xác thực JWT, layout/UI chung, cấu hình deploy, review & tích hợp PR, tài liệu |
+| **Đoàn Viết Sỹ** | `sy31052007-crypto` | CRUD công thức, form động nguyên liệu/bước làm, chế độ nấu ăn (`CookingModeModal`), duyệt bài admin |
+| **Lê Hoàng Bảo Linh** | `lehoanhbaolinh-beep` | Trang chủ, bộ lọc, phân trang, tìm kiếm đa nguyên liệu (`normalize`, `IngredientSearchBox`) |
+| **Bùi Thanh Nga** | `tnga2001` | Thực đơn tuần 7×3 (`MealPlan`), gộp danh sách đi chợ (`Aggregation Pipeline`, `shoppingList`), in ấn |
+| **Đỗ Nguyễn Mạnh Dũng** | `dungdnm07082007-web` | Đánh giá sao & bình luận (`Review`), yêu thích (`Favorite`, Redux `favoritesSlice`), kiểm duyệt bình luận |
+| **Đào Duy Hiếu Anh** | `dduyhieuanh` | Quản lý danh mục (`Category`), phân quyền người dùng (`/admin/users`), thống kê admin, dữ liệu mẫu (`seed.js`), bảo mật tải ảnh (`Multer` + magic bytes) |
