@@ -128,7 +128,9 @@ const RecipeForm = ({
     await onSubmit(payload);
   };
 
-  const hasErrors = Object.keys(errors).length > 0;
+  const hasErrors = Object.values(errors).some((val) =>
+  Array.isArray(val) ? val.some((item) => item && Object.keys(item).length > 0) : Boolean(val)
+);
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-8">
@@ -247,13 +249,16 @@ const RecipeForm = ({
               {uploadingCover ? 'Đang tải...' : 'Tải ảnh từ máy'}
               <input
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/gif"
                 className="hidden"
                 disabled={uploadingCover}
                 onChange={(e) => handleCoverUpload(e.target.files?.[0])}
               />
             </label>
           </div>
+          <p className="text-xs text-stone-500 dark:text-slate-400">
+            Hỗ trợ JPG, PNG, WEBP hoặc GIF, dung lượng tối đa 5MB.
+          </p>
           {form.imageUrl && (
             <img
               src={getImageUrl(form.imageUrl)}

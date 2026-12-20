@@ -23,6 +23,47 @@ export const formatQuantity = (value) => {
   return Number.isInteger(num) ? String(num) : String(Math.round(num * 100) / 100);
 };
 
+export const scaleIngredientQuantity = (quantity, baseServings, targetServings) => {
+  const qty = Number(quantity);
+  const base = Number(baseServings);
+  const target = Number(targetServings);
+  if (Number.isNaN(qty) || qty <= 0) return quantity;
+  if (Number.isNaN(base) || base <= 0 || Number.isNaN(target) || target <= 0) {
+    return qty;
+  }
+  return Math.round(((qty * target) / base) * 100) / 100;
+};
+
+export const extractStepTimerSeconds = (instruction = '') => {
+  if (!instruction || typeof instruction !== 'string') return 0;
+  const text = instruction.toLowerCase();
+  const rangeOrSingle =
+    /(?:(\d+(?:[.,]\d+)?)\s*(?:-|–|đến|to)\s*)?(\d+(?:[.,]\d+)?)\s*(giờ|tiếng|hours?|hrs?|phút|mins?|minutes?|giây|secs?|seconds?)(?![a-zà-ỹ])/i;
+  const match = text.match(rangeOrSingle);
+  if (!match) return 0;
+
+  const value = parseFloat(match[2].replace(',', '.'));
+  if (Number.isNaN(value) || value <= 0) return 0;
+
+  const unit = match[3].toLowerCase();
+  if (unit.startsWith('giờ') || unit.startsWith('tiếng') || unit.startsWith('h')) {
+    return Math.round(value * 3600);
+  }
+  if (unit.startsWith('phút') || unit.startsWith('m')) {
+    return Math.round(value * 60);
+  }
+  return Math.round(value);
+};
+
+export const formatTimerSeconds = (totalSeconds = 0) => {
+  const safe = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const h = Math.floor(safe / 3600);
+  const m = Math.floor((safe % 3600) / 60);
+  const s = safe % 60;
+  const pad = (n) => String(n).padStart(2, '0');
+  return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+};
+
 export const getMondayISO = (inputDate) => {
   const date = inputDate ? new Date(`${inputDate}T00:00:00`) : new Date();
   const day = date.getDay();
