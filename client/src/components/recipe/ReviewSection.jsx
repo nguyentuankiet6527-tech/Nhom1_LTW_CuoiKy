@@ -105,6 +105,7 @@ const ReviewSection = ({
             name="comment"
             label="Bình luận"
             rows={3}
+            maxLength={800}
             placeholder="Món ăn thế nào? Bạn có mẹo gì muốn chia sẻ?"
             value={comment}
             onChange={(e) => {
@@ -113,6 +114,9 @@ const ReviewSection = ({
             }}
             error={errors.comment}
           />
+          <p className="text-right text-xs text-stone-400 dark:text-slate-500">
+            {comment.length}/800 ký tự
+          </p>
 
           <div className="flex items-center justify-end gap-2">
             {editingId && (
