@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ShoppingCart, Copy, Printer, Check } from 'lucide-react';
+import { ShoppingCart, Copy, Printer, Check, RotateCcw } from 'lucide-react';
 import Button from '../ui/Button';
 import LoadingSpinner from '../ui/LoadingSpinner';
 import useLocalStorage from '../../hooks/useLocalStorage';
@@ -20,6 +20,11 @@ const ShoppingListPanel = ({ weekStart, items = [], loading = false }) => {
       ...prev,
       [key]: !prev[key],
     }));
+  };
+
+  const handleClearChecked = () => {
+    setCheckedMap({});
+    showToast('Đã đặt lại trạng thái đã mua', 'info');
   };
 
   const handleCopy = async () => {
@@ -62,6 +67,12 @@ const ShoppingListPanel = ({ weekStart, items = [], loading = false }) => {
 
         {items.length > 0 && (
           <div className="no-print flex items-center gap-2">
+            {checkedCount > 0 && (
+              <Button variant="ghost" size="sm" onClick={handleClearChecked}>
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                Bỏ chọn ({checkedCount})
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={handleCopy}>
               <Copy className="h-4 w-4" aria-hidden="true" />
               Sao chép
@@ -122,7 +133,7 @@ const ShoppingListPanel = ({ weekStart, items = [], loading = false }) => {
                       {formatQuantity(item.totalQuantity)} {item.unit}
                     </p>
                     <p className="mt-0.5 truncate text-[11px] text-stone-500 dark:text-slate-400">
-                      Dùng cho: {item.recipes.join(', ')}
+                      Dùng cho: {(item.recipes || []).join(', ')}
                     </p>
                   </div>
                 </label>
