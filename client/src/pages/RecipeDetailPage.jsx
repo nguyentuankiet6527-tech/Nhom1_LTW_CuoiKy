@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -12,6 +12,10 @@ import {
   CalendarPlus,
   ChefHat,
   AlertCircle,
+  Minus,
+  Plus,
+  RotateCcw,
+  Play,
 } from 'lucide-react';
 import { recipeService } from '../services/recipeService';
 import { reviewService } from '../services/reviewService';
@@ -26,6 +30,7 @@ import Modal from '../components/ui/Modal';
 import Select from '../components/ui/Select';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import ReviewSection from '../components/recipe/ReviewSection';
+import CookingModeModal from '../components/recipe/CookingModeModal';
 import {
   DIFFICULTY_META,
   STATUS_META,
@@ -35,6 +40,7 @@ import {
 import {
   formatTime,
   formatQuantity,
+  scaleIngredientQuantity,
   formatDate,
   getImageUrl,
   extractErrorMessage,
@@ -62,6 +68,9 @@ const RecipeDetailPage = () => {
   const [planMeal, setPlanMeal] = useState('lunch');
   const [planSaving, setPlanSaving] = useState(false);
 
+  const [servings, setServings] = useState(1);
+  const [cookingOpen, setCookingOpen] = useState(false);
+
   const loadData = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -71,6 +80,7 @@ const RecipeDetailPage = () => {
         reviewService.getByRecipe(id, isAdmin),
       ]);
       setRecipe(recipeRes.data);
+      setServings(Number(recipeRes.data?.servings) || 1);
       setReviews(reviewRes.data || []);
     } catch (err) {
       setError(extractErrorMessage(err));
@@ -82,6 +92,19 @@ const RecipeDetailPage = () => {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const baseServings = Number(recipe?.servings) || 1;
+  const isScaled = servings !== baseServings;
+  const scaleFactor = Math.round((servings / baseServings) * 100) / 100;
+
+  const scaledIngredients = useMemo(
+    () =>
+      (recipe?.ingredients || []).map((ing) => ({
+        ...ing,
+        scaledQuantity: scaleIngredientQuantity(ing.quantity, baseServings, servings),
+      })),
+    [recipe?.ingredients, baseServings, servings]
+  );
 
   const refreshReviewsAndRating = async () => {
     const [recipeRes, reviewRes] = await Promise.all([
@@ -324,7 +347,7 @@ const RecipeDetailPage = () => {
                   <p className="text-xs text-stone-500 dark:text-slate-400">Khẩu phần</p>
                   <p className="mt-0.5 inline-flex items-center gap-1 text-sm font-bold text-stone-900 dark:text-white">
                     <Users className="h-3.5 w-3.5 text-brand-600" aria-hidden="true" />
-                    {recipe.servings} người
+                    {servings} người
                   </p>
                 </div>
               </div>
@@ -362,11 +385,80 @@ const RecipeDetailPage = () => {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <aside className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm lg:col-span-4 lg:p-6 dark:border-slate-800 dark:bg-slate-900 h-fit">
-          <h2 className="mb-4 text-xl font-bold text-stone-900 dark:text-white">
-            Nguyên liệu ({recipe.ingredients?.length || 0})
+          <h2 className="mb-3 text-xl font-bold text-stone-900 dark:text-white">
+            Nguyên liệu ({scaledIngredients.length})
           </h2>
+
+          <div className="mb-4 rounded-xl border border-stone-200 bg-stone-50/80 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="recipe-servings-input"
+                className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 dark:text-slate-200"
+              >
+                <Users className="h-3.5 w-3.5 text-brand-600" aria-hidden="true" />
+                Khẩu phần
+              </label>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setServings((s) => Math.max(1, s - 1))}
+                  disabled={servings <= 1}
+                  aria-label="Giảm khẩu phần"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </button>
+                <input
+                  id="recipe-servings-input"
+                  type="number"
+                  min="1"
+                  max="50"
+                  value={servings}
+                  onChange={(e) => {
+                    const val = parseInt(e.target.value, 10);
+                    if (!Number.isNaN(val)) {
+                      setServings(Math.min(50, Math.max(1, val)));
+                    }
+                  }}
+                  className="h-7 w-12 rounded-lg border border-stone-300 bg-white text-center text-sm font-bold text-stone-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => setServings((s) => Math.min(50, s + 1))}
+                  disabled={servings >= 50}
+                  aria-label="Tăng khẩu phần"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-2 flex items-center justify-between text-[11px] text-stone-500 dark:text-slate-400">
+              <span>
+                Gốc: {baseServings} người
+                {isScaled && (
+                  <strong className="ml-1 text-brand-700 dark:text-brand-400">
+                    (×{formatQuantity(scaleFactor)})
+                  </strong>
+                )}
+              </span>
+              {isScaled && (
+                <button
+                  type="button"
+                  onClick={() => setServings(baseServings)}
+                  className="inline-flex items-center gap-1 font-semibold text-brand-600 hover:underline dark:text-brand-400"
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  Đặt lại
+                </button>
+              )}
+            </div>
+          </div>
+
           <ul className="divide-y divide-stone-100 dark:divide-slate-800">
-            {(recipe.ingredients || []).map((ing, idx) => (
+            {scaledIngredients.map((ing, idx) => (
               <li
                 key={`${ing.name}-${idx}`}
                 className="flex items-start justify-between gap-3 py-2.5 text-sm"
@@ -377,8 +469,14 @@ const RecipeDetailPage = () => {
                     <p className="text-xs text-stone-500 dark:text-slate-400">{ing.note}</p>
                   )}
                 </div>
-                <span className="shrink-0 font-semibold text-brand-700 dark:text-brand-500">
-                  {formatQuantity(ing.quantity)} {ing.unit}
+                <span
+                  className={`shrink-0 font-semibold ${
+                    isScaled
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-brand-700 dark:text-brand-500'
+                  }`}
+                >
+                  {formatQuantity(ing.scaledQuantity)} {ing.unit}
                 </span>
               </li>
             ))}
@@ -386,9 +484,22 @@ const RecipeDetailPage = () => {
         </aside>
 
         <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm lg:col-span-8 lg:p-6 dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="mb-5 text-xl font-bold text-stone-900 dark:text-white">
-            Cách thực hiện ({recipe.steps?.length || 0} bước)
-          </h2>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-bold text-stone-900 dark:text-white">
+              Cách thực hiện ({recipe.steps?.length || 0} bước)
+            </h2>
+            {(recipe.steps?.length || 0) > 0 && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setCookingOpen(true)}
+                className="no-print"
+              >
+                <Play className="h-4 w-4" aria-hidden="true" />
+                Chế độ nấu (có hẹn giờ)
+              </Button>
+            )}
+          </div>
           <ol className="space-y-6">
             {(recipe.steps || []).map((step) => (
               <li key={step.order} className="flex gap-4">
@@ -435,6 +546,15 @@ const RecipeDetailPage = () => {
         message={`Bạn có chắc muốn xóa công thức "${recipe.title}"? Các đánh giá và lịch ăn liên quan cũng sẽ bị gỡ bỏ.`}
         confirmLabel="Xóa vĩnh viễn"
         loading={deleting}
+      />
+
+      <CookingModeModal
+        isOpen={cookingOpen}
+        onClose={() => setCookingOpen(false)}
+        title={recipe.title}
+        steps={recipe.steps || []}
+        ingredients={scaledIngredients}
+        servings={servings}
       />
 
       <Modal
